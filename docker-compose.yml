@@ -2,6 +2,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: saapre
       POSTGRES_USER: postgres
@@ -12,7 +13,13 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/db:/docker-entrypoint-initdb.d:ro
     ports:
-      - "127.0.0.1:5433:5432"   # solo accesible desde esta máquina
+      - "127.0.0.1:5433:5432"   # solo accesible desde esta máquina (el .env usa localhost:5433)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d saapre"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
 
   backend:
     build: ./backend
@@ -20,7 +27,9 @@ services:
     environment:
       # Dentro de la red de Docker la base de datos se llama «db», no «localhost».
       SAAPRE_DATABASE_URL: postgresql+psycopg://saapre_app:${SAAPRE_APP_PASSWORD}@db:5432/saapre
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
 
