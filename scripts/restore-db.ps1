@@ -26,7 +26,7 @@ Push-Location $Path  # ruta relativa: evita que docker confunda «D:» con un co
 try { Invoke-Native "Copiar el volcado" { docker compose -f (Join-Path $Root "docker-compose.yml") cp saapre.sql db:/tmp/saapre_restore.sql } }
 finally { Pop-Location }
 Invoke-Native "psql" { docker compose exec -T db psql -q -U postgres -d saapre -v ON_ERROR_STOP=1 -f /tmp/saapre_restore.sql }
-$null = & docker compose exec -T db rm -f /tmp/saapre_restore.sql
+$null = Invoke-Quiet { docker compose exec -T db rm -f /tmp/saapre_restore.sql }
 Write-Ok "Base restaurada"
 
 $models = Join-Path $Path "models"

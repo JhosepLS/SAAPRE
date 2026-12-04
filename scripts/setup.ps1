@@ -7,8 +7,8 @@ $py = $null
 foreach ($candidate in @(@("py", "-3.12"), @("py", "-3.11"), @("py", "-3"), @("python"))) {
     if (-not (Test-Command $candidate[0])) { continue }
     $args0 = @($candidate | Select-Object -Skip 1)
-    $version = (& $candidate[0] @args0 -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null)
-    if ($LASTEXITCODE -eq 0 -and $version -and [version]$version -ge [version]"3.11") { $py = $candidate; break }
+    $version = Invoke-Quiet { & $candidate[0] @args0 -c "import sys; print('%d.%d' % sys.version_info[:2])" }
+    if ($version -and [version]"$version" -ge [version]"3.11") { $py = $candidate; break }
 }
 if (-not $py) { Stop-WithError 'Se necesita Python 3.11 o superior. Instálalo desde https://www.python.org/downloads/ (marca «Add python.exe to PATH»).' }
 Write-Ok "Python $version"
@@ -37,7 +37,7 @@ if ($envText -match "@localhost:5432/") { Write-Warn ".env apunta al puerto 5432
 
 Write-Step "Base de datos (PostgreSQL 16 en Docker)"
 if (Test-Port 5433) {
-    $own = (& docker compose ps -q db 2>$null)
+    $own = Invoke-Quiet { docker compose ps -q db }
     if (-not $own) { Stop-WithError "El puerto 5433 está ocupado por otro programa. Ciérralo o cambia el puerto en docker-compose.yml y .env." }
 }
 Start-Database

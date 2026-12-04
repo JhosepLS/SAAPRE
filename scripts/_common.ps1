@@ -14,17 +14,30 @@ function Stop-WithError($text) {
 }
 
 # Ejecuta un programa externo y se detiene si termina con error (PowerShell 5.1 no lo hace solo).
+# Dentro, la preferencia es «Continue»: en PowerShell 5.1 la salida de stderr de un ejecutable
+# (docker y pip escriben progreso ahí) no debe tratarse como error; manda el código de salida.
 function Invoke-Native {
     param([string]$What, [scriptblock]$Command)
+    $ErrorActionPreference = "Continue"
     & $Command
     if ($LASTEXITCODE -ne 0) { Stop-WithError "$What falló (código $LASTEXITCODE)." }
+}
+
+# Ejecuta un programa externo descartando stderr y devuelve su salida estándar (o $null si falla).
+function Invoke-Quiet {
+    param([scriptblock]$Command)
+    $ErrorActionPreference = "Continue"
+    $out = & $Command 2>$null
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return $out
 }
 
 function Test-Command($name) { return [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 
 function Test-DockerRunning {
     if (-not (Test-Command "docker")) { return $false }
-    $null = & docker info 2>&1
+    $ErrorActionPreference = "Continue"
+    $null = & docker info 2>$null
     return ($LASTEXITCODE -eq 0)
 }
 
@@ -45,9 +58,9 @@ function Start-DockerDesktop {
 # Levanta PostgreSQL (servicio «db») y espera a que el healthcheck diga «healthy».
 function Start-Database {
     Invoke-Native "docker compose up -d db" { docker compose up -d db }
-    $id = (& docker compose ps -q db).Trim()
+    $id = "$(Invoke-Quiet { docker compose ps -q db })".Trim()
     for ($i = 0; $i -lt 60; $i++) {
-        $state = (& docker inspect -f "{{.State.Health.Status}}" $id 2>$null)
+        $state = Invoke-Quiet { docker inspect -f "{{.State.Health.Status}}" $id }
         if ($state -eq "healthy") { Write-Ok "PostgreSQL listo en localhost:5433"; return }
         Start-Sleep -Seconds 2
     }

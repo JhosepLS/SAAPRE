@@ -3,7 +3,7 @@
 # Uso:  powershell -ExecutionPolicy Bypass -File scripts\backup-db.ps1
 . $PSScriptRoot\_common.ps1
 if (-not (Test-DockerRunning)) { Stop-WithError "Docker no está en marcha." }
-$id = (& docker compose ps -q db)
+$id = Invoke-Quiet { docker compose ps -q db }
 if (-not $id) { Stop-WithError "El contenedor «db» no está levantado: docker compose up -d db" }
 
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $target | Out-Null
 Write-Step "Volcando la base de datos"
 Invoke-Native "pg_dump" { docker compose exec -T db pg_dump -U postgres -d saapre --clean --if-exists -f /tmp/saapre_backup.sql }
 Invoke-Native "Copiar el volcado" { docker compose cp db:/tmp/saapre_backup.sql "$relative\saapre.sql" }
-$null = & docker compose exec -T db rm -f /tmp/saapre_backup.sql
+$null = Invoke-Quiet { docker compose exec -T db rm -f /tmp/saapre_backup.sql }
 
 # model_versions.artifact_path apunta a estos archivos: sin ellos los modelos restaurados no cargan.
 $models = Join-Path $Root "backend\models"
