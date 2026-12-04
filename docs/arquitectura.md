@@ -28,19 +28,21 @@ SAAPRE/
 │   ├── app/
 │   │   ├── api/v1/           Controladores (ApiController): analysis, models, players, admin, health
 │   │   ├── schemas/          Esquemas Pydantic de entrada y salida (validación)
-│   │   ├── services/         PredictionService, DriftMonitor, Recommendation
+│   │   ├── services/         Analysis, Collection, Drift, Prediction, Recommendation, demo_data
 │   │   ├── ml/               models/ (MLModel y 3 algoritmos), drift/ (ADWIN, DDM), retraining/,
 │   │   │                     evaluation.py (RQ), artifacts.py (carga segura de modelos)
 │   │   ├── pipeline/         collectors/ (Riot, FACEIT), preprocessing/, rate_limiter.py
 │   │   ├── persistence/      database.py y DataRepository
 │   │   ├── domain/           Entidades = tablas del ER (Figura 14)
 │   │   └── core/             config.py (secretos) y security.py (cabeceras, límites, autenticación)
+│   ├── migrations/           Alembic (rol saapre_migrator)
 │   └── tests/
 ├── frontend/                 Dashboard React + TypeScript (Vite)
-│   └── src/{components, pages, services}
+│   └── src/{components, pages, hooks, lib, services}
 ├── infra/db/                 Roles de PostgreSQL con mínimo privilegio
 ├── docs/                     Seguridad, arquitectura, diagramas y trazabilidad
-├── scripts/                  init-repo.ps1
+├── scripts/                  setup/run/set-riot-key/backup-db/restore-db (.ps1),
+│                             collect_demo.py (datos reales) y seed_demo.py (sintéticos)
 └── .github/                  CI y Dependabot
 ```
 
@@ -54,7 +56,24 @@ SAAPRE/
 | Figuras 10–12 (clases) | Clases con el mismo nombre en `ml/`, `pipeline/`, `services/` y `domain/` |
 | Figura 14 (ER) | `domain/models.py` (7 tablas; la prueba `test_models_db.py` lo verifica) |
 
-## Pendiente para las siguientes semanas
+## Endpoints (prefijo `/api/v1`)
 
-Migraciones con Alembic, implementación de los colectores y del preprocesamiento, entrenamiento
-inicial (CU-12), orquestación del reentrenamiento (CU-10/11) y visualizaciones del dashboard.
+| Método y ruta | Uso | Caso de uso |
+|---|---|---|
+| `GET /health` | Salud de la API | — |
+| `GET /meta?game=LOL` | Parche vigente (el más reciente con partidas), modelo activo y aviso de datos sintéticos; nunca 404 | Encabezado |
+| `GET /players?game=LOL` | Cuentas vinculadas con su número de partidas | CU-01 |
+| `POST /players` | Vincular un Riot ID (`region`: americas · europe · asia · sea) | CU-01 |
+| `POST /players/{id}/sync` | Descargar las últimas 20 partidas (enfriamiento de 120 s → 429 con `Retry-After`) | CU-06 |
+| `GET /players/{id}/analysis?game=LOL` | KPIs del último parche del jugador y probabilidad de victoria | CU-02 |
+| `GET /players/{id}/evolution?from_patch=&to_patch=` | Métricas por parche | CU-03 |
+| `GET /players/{id}/recommendations` | Recomendaciones del meta vigente | CU-04 |
+| `GET /players/{id}/matches?limit=10` | Últimas partidas (solo cifras del jugador) | CU-02 |
+| `GET /patches?game=LOL` | Parches con datos | CU-03 |
+| `GET /models/status?game=LOL` | Modelo activo y estado de drift (404 si aún no hay modelo) | CU-05 |
+| `GET /models/history?game=LOL` | Versiones del modelo, eventos de drift y umbrales de calidad | CU-05 |
+| `POST /admin/collect` | Recolectar hasta 100 partidas (cola 420 por defecto); exige `X-API-Key` | CU-06 |
+| `POST /admin/retrain` | Entrenar, versionar y activar un modelo; exige `X-API-Key` | CU-10 / CU-12 |
+
+Las recolecciones masivas de la demo se hacen con `scripts/collect_demo.py`, que usa los mismos
+servicios directamente (sin HTTP) y por eso no compite con el límite de peticiones de `/admin`.
