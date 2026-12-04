@@ -43,12 +43,15 @@ export function LineChart({
   const innerW = width - PAD.left - PAD.right;
   const innerH = height - PAD.top - PAD.bottom;
   const n = categories.length;
-  const x = (i: number) => PAD.left + (n <= 1 ? innerW / 2 : (i * innerW) / (n - 1));
+  // Margen interior: los puntos extremos (y sus etiquetas) no chocan con los ejes.
+  const gutter = Math.min(60, innerW / (2 * Math.max(n, 1)));
+  const span = innerW - 2 * gutter;
+  const x = (i: number) => PAD.left + gutter + (n <= 1 ? span / 2 : (i * span) / (n - 1));
   const scale = (axis: { min: number; max: number }) => (v: number) =>
     PAD.top + innerH - ((Math.min(Math.max(v, axis.min), axis.max) - axis.min) / (axis.max - axis.min)) * innerH;
   const yLeft = scale(left);
   const yRight = right ? scale(right) : yLeft;
-  const inset = n <= 1 ? 0 : innerW / (n - 1) / 2;
+  const inset = n <= 1 ? 0 : span / (n - 1) / 2;
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
@@ -92,8 +95,12 @@ export function LineChart({
             y2={yLeft(threshold.value)}
             className="threshold"
           />
-          <text x={width - PAD.right - 4} y={yLeft(threshold.value) - 6} textAnchor="end" className="tick">
-            {threshold.label}
+          {/* En el margen derecho, para no tapar los puntos del extremo. */}
+          <text x={width - PAD.right + 6} y={yLeft(threshold.value) - 3} className="tick">
+            <tspan x={width - PAD.right + 6}>{threshold.label}</tspan>
+            <tspan x={width - PAD.right + 6} dy={14}>
+              {threshold.value}
+            </tspan>
           </text>
         </g>
       )}
@@ -113,8 +120,16 @@ export function LineChart({
           </g>
         );
       })}
-      {series.map((s) => {
+      {series.map((s, si) => {
         const y = s.axis === "right" ? yRight : yLeft;
+        // Etiqueta arriba si es el punto más alto de su categoría; si no, debajo (evita superposiciones).
+        const above = (i: number, v: number) =>
+          series.every((o, oi) => {
+            const ov = o.values[i];
+            if (oi === si || ov == null) return true;
+            const oy = (o.axis === "right" ? yRight : yLeft)(ov);
+            return y(v) < oy || (y(v) === oy && si < oi);
+          });
         const pts = s.values
           .map((v, i) => (v == null ? null : `${x(i)},${y(v)}`))
           .filter((p): p is string => p !== null);
@@ -136,7 +151,7 @@ export function LineChart({
                   <circle cx={x(i)} cy={y(v)} r={5.5} fill={s.color} stroke="#fff" strokeWidth={1.5} />
                   <text
                     x={x(i)}
-                    y={s.axis === "right" ? y(v) + 20 : y(v) - 11}
+                    y={above(i, v) ? y(v) - 11 : y(v) + 21}
                     textAnchor="middle"
                     className="value-label"
                     fill={s.color}

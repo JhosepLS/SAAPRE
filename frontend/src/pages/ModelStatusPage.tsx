@@ -171,7 +171,7 @@ export default function ModelStatusPage({ reloadKey = 0 }: { reloadKey?: number 
               { name: "Accuracy", color: PURPLE, values: versions.map((v) => v.accuracy), format: (v) => v.toFixed(2) },
             ]}
             markers={markers}
-            threshold={{ value: thresholds.accuracy, label: `umbral ${thresholds.accuracy}` }}
+            threshold={{ value: thresholds.accuracy, label: "umbral" }}
           />
           <Legend
             items={[

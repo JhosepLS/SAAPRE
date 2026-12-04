@@ -33,7 +33,7 @@ describe("ModelStatusPage (Figura 19)", () => {
     const chart = await screen.findByRole("img");
     expect(chart).toHaveAccessibleName(/v1 \(parche 14.19\) 0.78; v2 \(parche 14.20\) 0.71/);
     expect(screen.getByText("Drift (ADWIN) · parche 14.20")).toBeInTheDocument();
-    expect(screen.getByText("umbral 0.75")).toBeInTheDocument();
+    expect(screen.getByText("umbral")).toBeInTheDocument();
   });
 
   it("calcula los indicadores de drift y la recuperación", async () => {
