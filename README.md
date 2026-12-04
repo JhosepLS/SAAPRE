@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
 `setup.ps1` verifica los requisitos (y abre Docker Desktop si está cerrado), crea `.env` con contraseñas
 aleatorias y te pide la clave de Riot **sin mostrarla** (Enter vacío = sin clave, para el modo sintético),
-levanta PostgreSQL en `localhost:5433` y espera a que esté listo, crea `backend\.venv`, instala el backend,
+levanta PostgreSQL en `127.0.0.1:5433` y espera a que esté listo, crea `backend\.venv`, instala el backend,
 aplica las migraciones (`alembic upgrade head` con el rol `saapre_migrator`) e instala el frontend (`npm ci`).
 Se puede volver a ejecutar sin riesgo: conserva el `.env` y los datos.
 
@@ -162,6 +162,7 @@ llévalo en una memoria USB.
 | Síntoma | Causa y solución |
 |---|---|
 | «El puerto 5433 está ocupado» | Otro PostgreSQL usa ese puerto. Ciérralo, o cambia `5433` en `docker-compose.yml` **y** en las dos URL de `.env`. |
+| La API o los scripts tardan ~20 s en cada consulta | `.env` usa `localhost` en las URL de la base: en Windows se intenta antes IPv6 (`::1`), que Docker no publica. Usa `127.0.0.1:5433` (`setup.ps1` lo corrige solo). |
 | «Docker Desktop no responde» | Abre Docker Desktop, espera a «Engine running» y repite el script. |
 | Error al conectar con la base tras regenerar `.env` | El volumen se creó con otras contraseñas: `docker compose down -v` (borra los datos; haz respaldo antes) y `scripts\setup.ps1`. |
 | «Riot rechazó la solicitud… Avisa al administrador» (502; Riot respondió 401/403) | La clave venció (24 h). Renuévala con `scripts\set-riot-key.ps1` y reinicia el backend. |

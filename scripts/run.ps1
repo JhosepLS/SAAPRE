@@ -27,7 +27,7 @@ $healthy = $false
 for ($i = 0; $i -lt 45; $i++) {
     Start-Sleep -Seconds 1
     try {
-        $r = Invoke-RestMethod -Uri "http://localhost:8000/api/v1/health" -TimeoutSec 2
+        $r = Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/health" -TimeoutSec 2
         if ($r.status -eq "ok") { $healthy = $true; break }
     } catch { }
 }
@@ -44,7 +44,7 @@ Start-Process powershell -WorkingDirectory $frontendDir -ArgumentList @(
 $ready = $false
 for ($i = 0; $i -lt 90; $i++) {
     Start-Sleep -Seconds 1
-    try { $null = Invoke-WebRequest -Uri "http://localhost:5173" -UseBasicParsing -TimeoutSec 2; $ready = $true; break } catch { }
+    try { $null = Invoke-WebRequest -Uri "http://127.0.0.1:5173" -UseBasicParsing -TimeoutSec 2; $ready = $true; break } catch { }
 }
 if (-not $ready) { Write-Warn "El dashboard tarda en arrancar; revisa la ventana «SAAPRE dashboard»." }
 elseif (-not $NoBrowser) { Start-Process "http://localhost:5173" }

@@ -61,7 +61,7 @@ function Start-Database {
     $id = "$(Invoke-Quiet { docker compose ps -q db })".Trim()
     for ($i = 0; $i -lt 60; $i++) {
         $state = Invoke-Quiet { docker inspect -f "{{.State.Health.Status}}" $id }
-        if ($state -eq "healthy") { Write-Ok "PostgreSQL listo en localhost:5433"; return }
+        if ($state -eq "healthy") { Write-Ok "PostgreSQL listo en 127.0.0.1:5433"; return }
         Start-Sleep -Seconds 2
     }
     Stop-WithError "PostgreSQL no quedó listo. Revisa: docker compose logs db"

@@ -19,8 +19,8 @@ $pg = New-Hex 16; $app = New-Hex 16; $mig = New-Hex 16; $admin = New-Hex 32
 
 $content = @"
 SAAPRE_ENV=development
-SAAPRE_DATABASE_URL=postgresql+psycopg://saapre_app:$app@localhost:5433/saapre
-SAAPRE_MIGRATION_DATABASE_URL=postgresql+psycopg://saapre_migrator:$mig@localhost:5433/saapre
+SAAPRE_DATABASE_URL=postgresql+psycopg://saapre_app:$app@127.0.0.1:5433/saapre
+SAAPRE_MIGRATION_DATABASE_URL=postgresql+psycopg://saapre_migrator:$mig@127.0.0.1:5433/saapre
 SAAPRE_RIOT_API_KEY=$riot
 SAAPRE_FACEIT_API_KEY=
 SAAPRE_ADMIN_API_KEY=$admin

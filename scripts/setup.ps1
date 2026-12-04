@@ -32,8 +32,14 @@ if (Test-Path (Join-Path $Root ".env")) {
     & (Join-Path $PSScriptRoot "setup-env.ps1")
     if (-not (Test-Path (Join-Path $Root ".env"))) { Stop-WithError "No se creó .env." }
 }
-$envText = [IO.File]::ReadAllText((Join-Path $Root ".env"))
-if ($envText -match "@localhost:5432/") { Write-Warn ".env apunta al puerto 5432; docker-compose publica PostgreSQL en 5433. Cámbialo a 5433." }
+$envFile = Join-Path $Root ".env"
+$envText = [IO.File]::ReadAllText($envFile)
+# En Windows, «localhost» intenta primero IPv6 (::1), que Docker no publica: cada conexión tarda ~20 s.
+$fixed = $envText -replace "@localhost:543[23]/", "@127.0.0.1:5433/"
+if ($fixed -ne $envText) {
+    Write-Utf8NoBom $envFile $fixed
+    Write-Ok "URLs de la base corregidas en .env a 127.0.0.1:5433 (solo se cambió el host y el puerto)"
+}
 
 Write-Step "Base de datos (PostgreSQL 16 en Docker)"
 if (Test-Port 5433) {
