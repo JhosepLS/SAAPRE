@@ -75,3 +75,4 @@ class MetaOut(BaseModel):
     current_patch_matches: int
     total_matches: int
     active_model: ActiveModelOut | None
+    synthetic_data: bool = False  # True si la base contiene cuentas SINTÉTICAS de ensayo

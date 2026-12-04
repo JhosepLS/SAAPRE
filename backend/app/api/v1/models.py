@@ -130,4 +130,5 @@ def get_meta(game: Game = Query(), repo: DataRepository = Depends(get_repo)) -> 
         current_patch_matches=0 if patch is None else repo.count_matches(game, patch.patch_id),
         total_matches=repo.count_matches(game),
         active_model=active_out,
+        synthetic_data=repo.count_players(game, synthetic=True) > 0,
     )

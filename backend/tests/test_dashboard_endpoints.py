@@ -93,7 +93,16 @@ def test_meta_sin_datos_no_da_404(client):
         "current_patch_matches": 0,
         "total_matches": 0,
         "active_model": None,
+        "synthetic_data": False,
     }
+
+
+def test_meta_avisa_si_hay_datos_sinteticos(client, repo, db):
+    from app.domain.models import Player
+
+    repo.add_player(Player(external_id="synthetic-1", game="LOL", nickname="DEMO-SINTETICO#0001", region="americas"))
+    db.commit()
+    assert client.get("/api/v1/meta?game=LOL").json()["synthetic_data"] is True
 
 
 def test_meta_con_datos_y_modelo(client, synced, admin_headers):

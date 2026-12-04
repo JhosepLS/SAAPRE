@@ -22,6 +22,7 @@ from app.domain.models import (
     Prediction,
 )
 from app.pipeline.preprocessing.preprocessor import compute_kda
+from app.services.demo_data import SYNTHETIC_EXTERNAL_PREFIX
 
 
 def patch_sort_key(tag: str) -> tuple[int, ...]:
@@ -52,6 +53,15 @@ class DataRepository:
             .order_by(Player.player_id)
         )
         return [(player, int(count), last) for player, count, last in self.session.execute(stmt)]
+
+    def count_players(self, game: str, synthetic: bool | None = None) -> int:
+        """Cuentas del juego; `synthetic` filtra por las cuentas de ensayo (prefijo «synthetic-»)."""
+        stmt = select(func.count(Player.player_id)).where(Player.game == game)
+        if synthetic is True:
+            stmt = stmt.where(Player.external_id.startswith(SYNTHETIC_EXTERNAL_PREFIX))
+        elif synthetic is False:
+            stmt = stmt.where(~Player.external_id.startswith(SYNTHETIC_EXTERNAL_PREFIX))
+        return int(self.session.scalar(stmt) or 0)
 
     def player_has_match(self, player_id: int, external_match_id: str) -> bool:
         stmt = (
