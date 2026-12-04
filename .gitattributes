@@ -1,6 +1,12 @@
-* text=auto
-*.sh text eol=lf
+* text=auto eol=lf
 *.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
 *.png binary
+*.jpg binary
+*.ico binary
+*.joblib binary
 *.xlsx binary
 *.docx binary
+*.drawio text

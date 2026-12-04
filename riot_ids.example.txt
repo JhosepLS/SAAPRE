@@ -1,0 +1,5 @@
+# Copia este archivo como riot_ids.txt (ignorado por git) y pon un Riot ID por línea: Nombre#TAG
+# Opcional: ";región" al final (americas | europe | asia | sea). Sin región se infiere del TAG.
+# Las líneas que empiezan con # son comentarios.
+JugadorEjemplo#LAN1;americas
+OtraCuenta#EUW

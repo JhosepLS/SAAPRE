@@ -41,12 +41,34 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-.docs/
-.scripts/
-~$*
+# --- Basura local que nunca se versiona (demo LoL) ---
+# Archivos comprimidos y documentos de Office/PDF (la tesis vive fuera del repo)
+*.rar
+*.zip
+*.7z
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+*.potx
+*.pdf
 
-# Excluidos del repositorio publicado
-docs/
-scripts/
-.docs/
-.scripts/
+# Resultados de pruebas y cobertura del backend
+backend/resultados_*
+backend/*.xml
+backend/.coverage
+backend/htmlcov*
+**/*.egg-info/
+frontend/coverage/
+*.tsbuildinfo
+*.log
+
+# Secretos, respaldos y datos locales
+scripts/.env
+backups/
+data/
+riot_ids.txt
+
+# Exportaciones PNG de los diagramas (las fuentes .drawio sí se versionan)
+docs/diagramas/png/
