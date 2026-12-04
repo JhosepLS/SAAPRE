@@ -25,6 +25,8 @@ PATCH_PATTERN = re.compile(r"^(\d+)\.(\d+)")
 PUUID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 MATCH_ID_PATTERN = re.compile(r"^[A-Z0-9]{2,6}_\d{1,15}$")
 MAX_MATCHES_PER_CALL = 100  # máximo de Match-V5 por consulta de ids
+# Account-V1 solo se sirve en americas, europe y asia: las cuentas de «sea» (OCE, SEA) se buscan por asia.
+ACCOUNT_ROUTING = {"sea": "asia"}
 
 
 def patch_from_game_version(game_version: str) -> str | None:
@@ -81,7 +83,8 @@ class RiotCollector(DataCollector):
 
     def get_account_by_riot_id(self, game_name: str, tag_line: str) -> dict[str, str]:
         path = f"/riot/account/v1/accounts/by-riot-id/{quote(game_name, safe='')}/{quote(tag_line, safe='')}"
-        data = self._get_json(path)
+        account_routing = ACCOUNT_ROUTING.get(self.routing, self.routing)
+        data = self._get_json(path, base_url=f"https://{account_routing}.api.riotgames.com")
         puuid = data.get("puuid", "")
         if not PUUID_PATTERN.match(puuid):
             raise PlayerNotFoundError("Riot devolvió una cuenta sin identificador válido.")

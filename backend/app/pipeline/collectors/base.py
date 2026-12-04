@@ -85,10 +85,10 @@ class DataCollector(ABC):
                 pass
         return float(2**attempt)
 
-    def _get_json(self, path: str, params: dict[str, Any] | None = None) -> Any:
+    def _get_json(self, path: str, params: dict[str, Any] | None = None, base_url: str | None = None) -> Any:
         if not self._api_key:
             raise MissingCredentialsError("Falta la clave de la API externa (variables SAAPRE_*_API_KEY).")
-        url = f"{self.base_url}{path}"
+        url = f"{base_url or self.base_url}{path}"
         headers = {self.auth_header: self._api_key}
         last_status: int | None = None
         for attempt in range(self._max_retries + 1):

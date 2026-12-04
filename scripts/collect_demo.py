@@ -208,6 +208,11 @@ def collect(args: argparse.Namespace) -> int:
 
     if args.no_retrain:
         return 0
+    if not any(o.new_matches for o in outcomes):
+        print()
+        print("No entraron partidas nuevas: no se reentrena (evita versiones duplicadas).")
+        print("Usa --retrain-only para forzarlo.")
+        return 0
     return retrain(factory, settings, args.patch)
 
 

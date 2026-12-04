@@ -190,3 +190,11 @@ def test_recoleccion_admin_usa_clasificatorias_por_defecto(client, admin_headers
     assert r.status_code == 200
     ids_calls = [r for r in riot.requests if r.url.path.endswith("/ids")]
     assert "queue" not in ids_calls[-1].url.params
+
+
+def test_cuentas_de_sea_se_buscan_por_asia_y_las_partidas_por_sea(riot):
+    c = RiotCollector(RIOT_KEY, routing="sea", limiter=NoWait(), client=riot.client(), sleep=lambda s: None)
+    account = c.get_account_by_riot_id("Jugador", "LAN1")
+    c.list_match_ids(account["puuid"], count=5)
+    assert riot.requests[0].url.host == "asia.api.riotgames.com"  # Account-V1 no existe en «sea»
+    assert riot.requests[1].url.host == "sea.api.riotgames.com"
