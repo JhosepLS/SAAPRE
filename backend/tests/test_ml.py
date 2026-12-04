@@ -15,6 +15,8 @@ from app.ml.models.random_forest import RandomForestModel
 from app.pipeline.preprocessing.preprocessor import compute_kda
 from app.services.drift_monitor import DriftMonitor
 
+pytestmark = pytest.mark.unit
+
 
 def dataset(seed=0, n=600):
     rng = np.random.default_rng(seed)

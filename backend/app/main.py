@@ -11,10 +11,16 @@ from app.core.security import (
     RequestTimingMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.persistence.database import build_engine, build_session_factory
+from app.pipeline.collectors.provider import RiotCollectorProvider
+from app.services.collection_service import CooldownGuard
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, session_factory=None, collectors=None) -> FastAPI:
+    """Crea la aplicación. `session_factory` y `collectors` se pueden inyectar (por ejemplo, en pruebas)."""
     settings = settings or get_default_settings()
+    if session_factory is None and settings.database_url is not None:
+        session_factory = build_session_factory(build_engine(settings))
     app = FastAPI(
         title="SAAPRE API",
         version=__version__,
@@ -24,6 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.docs_active else None,
     )
     app.state.settings = settings
+    app.state.session_factory = session_factory
+    app.state.collectors = collectors or RiotCollectorProvider(settings)
+    app.state.sync_guard = CooldownGuard(settings.sync_cooldown_seconds)
 
     # El último middleware agregado es el más externo.
     app.add_middleware(

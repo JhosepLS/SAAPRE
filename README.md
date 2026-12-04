@@ -15,31 +15,55 @@ Ver [`docs/arquitectura.md`](docs/arquitectura.md). Resumen: `backend/` (API y M
 
 ## Puesta en marcha
 
-Requisitos: Python 3.11+, Node 22+, Docker (opcional, para PostgreSQL).
+Requisitos: Python 3.11+, Node 22+, Docker (para PostgreSQL).
 
 ```powershell
 # 1. Configuración (los secretos van en .env, que no se versiona)
-copy .env.example .env        # completa los valores
+powershell -ExecutionPolicy Bypass -File scripts\setup-env.ps1   # crea .env con contraseñas aleatorias y te pide la clave de Riot
+# (alternativa manual: copy .env.example .env y completa los valores)
 
-# 2. Backend
+# 2. Base de datos (PostgreSQL con roles de mínimo privilegio)
+docker compose up -d db
+
+# 3. Backend
 cd backend
 python -m venv .venv ; .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest                        # pruebas
+alembic upgrade head          # crea las tablas (usa el rol saapre_migrator)
+pytest                        # pruebas (no usan la API real de Riot)
 uvicorn app.main:app --reload # http://localhost:8000/docs
 
-# 3. Frontend (en otra terminal)
+# 4. Frontend (en otra terminal)
 cd frontend
 npm ci
 npm run dev                   # http://localhost:5173
-
-# 4. Base de datos local (opcional)
-docker compose up db
 ```
+
+> La clave de desarrollo de Riot **vence cada 24 h**: regenérala en <https://developer.riotgames.com>
+> y actualiza `SAAPRE_RIOT_API_KEY`. Límites de Riot: 20 peticiones/s y 100 cada 2 minutos por región;
+> el backend los respeta (con un margen del 90 %).
+
+### Primer recorrido (League of Legends)
+
+1. En el dashboard escribe tu Riot ID (`Nombre#TAG`) y pulsa **Vincular**, luego **Actualizar partidas**
+   (descarga las últimas 20; hay un enfriamiento de 2 minutos por cuenta).
+2. Para entrenar el primer modelo hacen falta ~45 partidas. Descarga más como administrador:
+
+```powershell
+$h = @{ "X-API-Key" = "<SAAPRE_ADMIN_API_KEY de tu .env>" }
+$u = "http://localhost:8000/api/v1"
+# 80 partidas ≈ 82 peticiones a Riot: caben en una ventana de 2 minutos
+Invoke-RestMethod -Method Post "$u/admin/collect" -Headers $h -ContentType "application/json" -Body '{"game":"LOL","player_id":1,"count":80}'
+Invoke-RestMethod "$u/patches?game=LOL"          # ver los parches disponibles
+Invoke-RestMethod -Method Post "$u/admin/retrain" -Headers $h -ContentType "application/json" -Body '{"game":"LOL","patch_version":"<parche más reciente>"}'
+```
+
+3. Recarga el dashboard: aparecen la probabilidad de victoria y el estado del modelo. Counter-Strike 2 (FACEIT) está pendiente.
 
 ## Calidad y seguridad
 
 - Estilo y análisis: `ruff check . && ruff format --check .` · `bandit -r app -c pyproject.toml`
+- Pruebas: `pytest --cov` (backend) · `npm test` (frontend). Plan y catálogo en [`docs/pruebas/`](docs/pruebas)
 - Dependencias: `pip-audit` · `npm audit`
 - Antes de cada commit: `pip install pre-commit && pre-commit install` (incluye gitleaks)
 - Decisiones de seguridad: [`docs/SECURITY.md`](docs/SECURITY.md)

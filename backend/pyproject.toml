@@ -16,10 +16,11 @@ dependencies = [
     "joblib>=1.4",
     "numpy>=1.26",
     "pandas>=2.2",
+    "alembic>=1.13",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "bandit>=1.7", "pip-audit>=2.7"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "bandit>=1.7", "pip-audit>=2.7"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -31,6 +32,20 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "unit: prueba unitaria aislada",
+    "integration: prueba de integración (API + base de datos en memoria)",
+    "security: prueba de controles de seguridad (RNF-09)",
+    "performance: prueba de tiempos de respuesta (RQ-06)",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/pipeline/collectors/faceit_collector.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 120
@@ -44,6 +59,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "f
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
+"app/services/recommendation.py" = ["E501"]  # textos de usuario
 
 [tool.bandit]
 exclude_dirs = ["tests"]

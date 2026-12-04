@@ -1,10 +1,13 @@
 from datetime import date, datetime
 
+import pytest
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
 from app.domain.models import Base, ModelVersion, PatchVersion, Player
 from app.persistence.repository import DataRepository
+
+pytestmark = pytest.mark.unit
 
 
 def make_session():

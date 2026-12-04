@@ -4,6 +4,8 @@ import pytest
 from app.pipeline.collectors.base import DataCollector
 from app.pipeline.rate_limiter import TokenBucket
 
+pytestmark = pytest.mark.unit
+
 
 class FakeClock:
     def __init__(self):
@@ -36,22 +38,22 @@ class Dummy(DataCollector):
         return self._get_json("/m")
 
 
+def client_with(handler):
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
 def test_colector_exige_clave():
     with pytest.raises(RuntimeError):
         Dummy(api_key=None, requests_per_second=100).fetch_matches("x")
 
 
-def test_colector_reintenta_ante_429(monkeypatch):
+def test_colector_reintenta_ante_429():
     calls = {"n": 0}
 
-    def fake_get(url, params=None, headers=None, timeout=None):
+    def handler(request):
         calls["n"] += 1
-        status = 429 if calls["n"] < 3 else 200
-        return httpx.Response(
-            status, json=[{"ok": True}], headers={"Retry-After": "0"}, request=httpx.Request("GET", url)
-        )
+        return httpx.Response(429 if calls["n"] < 3 else 200, json=[{"ok": True}], headers={"Retry-After": "0"})
 
-    monkeypatch.setattr("app.pipeline.collectors.base.httpx.get", fake_get)
-    monkeypatch.setattr("app.pipeline.collectors.base.time.sleep", lambda s: None)
-    assert Dummy(api_key="k", requests_per_second=100).fetch_matches("x") == [{"ok": True}]
+    collector = Dummy(api_key="k", requests_per_second=100, client=client_with(handler), sleep=lambda s: None)
+    assert collector.fetch_matches("x") == [{"ok": True}]
     assert calls["n"] == 3

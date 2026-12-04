@@ -6,6 +6,8 @@ WORKDIR /srv
 RUN useradd --create-home --uid 10001 saapre
 COPY pyproject.toml ./
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN pip install --no-cache-dir .
 
 USER saapre
