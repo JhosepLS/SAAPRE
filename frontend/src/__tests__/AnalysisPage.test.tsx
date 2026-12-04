@@ -1,103 +1,64 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { PlayerData } from "../hooks/usePlayerData";
 import AnalysisPage from "../pages/AnalysisPage";
-import { ApiError, apiClient } from "../services/apiClient";
+import { analysis, evolution, matches, meta, player } from "./fixtures";
 
-vi.mock("../services/apiClient", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../services/apiClient")>();
-  return {
-    ...original,
-    apiClient: {
-      linkAccount: vi.fn(),
-      sync: vi.fn(),
-      analysis: vi.fn(),
-      patches: vi.fn(),
-      evolution: vi.fn(),
-      recommendations: vi.fn(),
-    },
-  };
-});
-
-const api = vi.mocked(apiClient);
-const player = { player_id: 1, game: "LOL" as const, nickname: "Jugador#LAN1", region: "americas" };
-const analysis = {
-  player_id: 1, patch_version: "14.20", matches_analyzed: 40, kda: 3.21, winrate: 0.55,
-  performance_score: 0.48, damage_per_min: 612.4, deaths_per_min: 0.14, win_probability: 0.62,
+const data: PlayerData = {
+  loading: false,
+  noMatches: false,
+  error: "",
+  analysis,
+  evolution,
+  patches: [
+    { patch_id: 1, version_tag: "14.19" },
+    { patch_id: 2, version_tag: "14.20" },
+  ],
+  recommendations: [
+    { rec_type: "survival", description: "Mueres más que en el parche anterior.", patch_version: "14.20" },
+  ],
+  matches,
 };
-const evolution = [
-  { patch_version: "14.19", matches: 60, kda: 2.9, winrate: 0.5, performance_score: 0.44, damage_per_min: 590 },
-  { patch_version: "14.20", matches: 40, kda: 3.21, winrate: 0.55, performance_score: 0.48, damage_per_min: 612 },
-];
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  api.linkAccount.mockResolvedValue(player);
-  api.patches.mockResolvedValue([{ patch_id: 1, version_tag: "14.19" }, { patch_id: 2, version_tag: "14.20" }]);
-  api.analysis.mockResolvedValue(analysis);
-  api.recommendations.mockResolvedValue([
-    { rec_type: "maintain", description: "Tu desempeño en el parche 14.20 es estable.", patch_version: "14.20" },
-  ]);
-  api.evolution.mockResolvedValue(evolution);
-});
-
-const summary = async () => within(await screen.findByLabelText("Resumen"));
-
-async function link() {
-  render(<AnalysisPage />);
-  await userEvent.type(screen.getByPlaceholderText("Nombre#TAG"), "Jugador#LAN1");
-  await userEvent.click(screen.getByRole("button", { name: "Vincular" }));
-}
-
-describe("AnalysisPage (front y back en armonía)", () => {
-  it("vincula la cuenta y muestra resumen, gráficos y recomendaciones", async () => {
-    await link();
-    const resumen = await summary();
-    expect(resumen.getByText("3.21")).toBeInTheDocument(); // KDA del resumen
-    expect(resumen.getByText("62%")).toBeInTheDocument(); // probabilidad de ganar
-    expect(screen.getByText(/Parche 14.20 · 40 partidas/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(3));
-    expect(screen.getByText(/es estable/)).toBeInTheDocument();
-    expect(api.evolution).toHaveBeenCalledWith(1, 1, 2); // rango completo por defecto
+describe("AnalysisPage (Figura 18)", () => {
+  it("muestra KPIs con la variación frente al parche anterior", () => {
+    render(<AnalysisPage player={player} data={data} meta={meta} />);
+    const kpis = within(screen.getByLabelText("Resumen"));
+    expect(kpis.getByText("3.21")).toBeInTheDocument();
+    expect(kpis.getByText("55 %")).toBeInTheDocument();
+    expect(kpis.getByText("62 %")).toBeInTheDocument();
+    expect(kpis.getByText("▲ +0.30 vs. parche 14.19")).toBeInTheDocument(); // KDA 3.21 − 2.91
+    expect(kpis.getByText("▲ +5 pp vs. parche 14.19")).toBeInTheDocument(); // winrate
+    expect(kpis.getByText("▼ −0.04 vs. parche 14.19")).toBeInTheDocument(); // score 0.48 − 0.52
+    expect(kpis.getByText("Predicción del modelo activo")).toBeInTheDocument();
   });
 
-  it("cambiar el rango de parches vuelve a consultar la evolución", async () => {
-    await link();
-    await summary();
-    await userEvent.selectOptions(screen.getByLabelText("Desde el parche"), "2");
-    await waitFor(() => expect(api.evolution).toHaveBeenLastCalledWith(1, 2, 2));
+  it("dibuja los gráficos, las recomendaciones y la tabla de partidas", () => {
+    render(<AnalysisPage player={player} data={data} meta={meta} />);
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(screen.getByText("Recomendaciones para el meta 14.20")).toBeInTheDocument();
+    expect(screen.getByText("Reduce tus muertes")).toBeInTheDocument();
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Victoria")).toBeInTheDocument();
+    expect(table.getByText("Derrota")).toBeInTheDocument();
+    expect(table.getByText("8 / 2 / 5")).toBeInTheDocument();
+    expect(table.queryByText(/Predicción/)).not.toBeInTheDocument(); // no se inventa la columna
   });
 
-  it("sin modelo entrenado muestra un guion en la predicción", async () => {
-    api.analysis.mockResolvedValue({ ...analysis, win_probability: null });
-    await link();
-    expect(await screen.findByText("—")).toBeInTheDocument();
-    expect(screen.getByText(/administrador entrena un modelo/)).toBeInTheDocument();
+  it("sin parche anterior ni modelo lo dice con honestidad", () => {
+    const single = { ...data, evolution: [evolution[1]], analysis: { ...analysis, win_probability: null } };
+    render(<AnalysisPage player={player} data={single} meta={{ ...meta, active_model: null }} />);
+    expect(screen.getAllByText("Sin parche anterior para comparar")).toHaveLength(3);
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("Aún no hay un modelo entrenado")).toBeInTheDocument();
   });
 
-  it("actualizar partidas informa el resultado y recarga", async () => {
-    api.sync.mockResolvedValue({ fetched: 20, discarded: 1, new_matches: 19, drift_detected: ["ADWIN"] });
-    await link();
-    await summary();
-    await userEvent.click(screen.getByRole("button", { name: "Actualizar partidas" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("19 nuevas");
-    expect(screen.getByRole("status")).toHaveTextContent("ADWIN");
-    expect(api.analysis).toHaveBeenCalledTimes(2);
-  });
-
-  it("muestra el enfriamiento (429) sin romper la página", async () => {
-    api.sync.mockRejectedValue(new ApiError("Ya se actualizó esta cuenta hace poco. Espera 90 s.", 429));
-    await link();
-    await summary();
-    await userEvent.click(screen.getByRole("button", { name: "Actualizar partidas" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Espera 90 s");
-    expect((await summary()).getByText("3.21")).toBeInTheDocument();
-  });
-
-  it("jugador sin partidas muestra el mensaje de la API", async () => {
-    api.analysis.mockRejectedValue(new ApiError("Este jugador aún no tiene partidas. Sincroniza primero.", 404));
-    await link();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sincroniza primero");
-    expect(screen.getByRole("button", { name: "Actualizar partidas" })).toBeEnabled();
+  it("estados vacíos: sin cuenta, sin partidas y error", () => {
+    const { rerender } = render(<AnalysisPage player={null} data={data} meta={meta} />);
+    expect(screen.getByText("Aún no hay una cuenta seleccionada")).toBeInTheDocument();
+    rerender(<AnalysisPage player={player} data={{ ...data, analysis: null, noMatches: true }} meta={meta} />);
+    expect(screen.getByText(/aún no tiene partidas guardadas/)).toBeInTheDocument();
+    rerender(<AnalysisPage player={player} data={{ ...data, error: "Riot no respondió." }} meta={meta} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Riot no respondió.");
   });
 });

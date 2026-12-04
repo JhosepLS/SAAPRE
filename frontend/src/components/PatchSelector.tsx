@@ -11,8 +11,8 @@ interface Props {
 export default function PatchSelector({ patches, fromPatch, toPatch, onChange }: Props) {
   if (patches.length === 0) return null;
   return (
-    <div className="form-row" aria-label="Rango de parches">
-      <label>
+    <>
+      <label className="field">
         Desde el parche
         <select value={fromPatch} onChange={(e) => onChange(Number(e.target.value), toPatch)}>
           {patches.map((p) => (
@@ -22,7 +22,7 @@ export default function PatchSelector({ patches, fromPatch, toPatch, onChange }:
           ))}
         </select>
       </label>
-      <label>
+      <label className="field">
         Hasta el parche
         <select value={toPatch} onChange={(e) => onChange(fromPatch, Number(e.target.value))}>
           {patches.map((p) => (
@@ -32,6 +32,6 @@ export default function PatchSelector({ patches, fromPatch, toPatch, onChange }:
           ))}
         </select>
       </label>
-    </div>
+    </>
   );
 }
